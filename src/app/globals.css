@@ -1,26 +1,114 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-orange: #f08f55;
+  --color-orange-strong: #e57c3d;
+  --color-orange-ink: #a5470f; /* orange that passes AA as text on every light surface */
+  --color-cream: #fff9e8;
+  --color-paper: #fffdfc;
+  --color-butter: #f7efcb;
+  --color-peach: #f9d8c4;
+  --color-ink: #403c3a;
+  --color-ink-soft: #6b625c;
+  --color-line: #ecdfc9;
+  --color-line-strong: #a3917b; /* 3:1 on paper, for form control outlines */
+  --color-good: #2f6b45;
+  --color-good-soft: #dcefdc;
+  --color-bad: #a93226;
+  --color-bad-soft: #fbe3dd;
+  --color-warn: #7a5200;
+  --color-warn-soft: #fbeab8;
+
+  --font-display: var(--font-rounded), "Hiragino Maru Gothic ProN", ui-rounded, sans-serif;
+  --font-sans: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+
+  --radius-*: initial;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+
+  --shadow-soft: 0 1px 2px rgb(64 60 58 / 0.05), 0 8px 24px -12px rgb(64 60 58 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(64 60 58 / 0.06), 0 20px 36px -18px rgb(165 71 15 / 0.35);
+
+  --ease-spring: linear(0, 0.35 12%, 0.88 28%, 1.06 40%, 1.08 48%, 1.01 68%, 1);
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+  body { background: var(--color-cream); color: var(--color-ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.015em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button:not(:disabled), summary, select { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-orange-ink); outline-offset: 2px; }
+  ::selection { background: var(--color-peach); }
+  dialog { margin: auto; color: inherit; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes float { 50% { translate: 0 -10px; rotate: 3deg; } }
+@keyframes shimmer { 50% { opacity: 0.45; } }
+@keyframes rise { from { opacity: 0; translate: 0 22px; } }
+@keyframes pop { from { opacity: 0; scale: 0.7; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes sheet-up { from { translate: 0 100%; } }
+@keyframes unroll { from { translate: 0 -100%; } }
+
+/* Hero entrance. --i staggers siblings. */
+@utility enter { animation: rise 0.7s var(--ease-spring) backwards; animation-delay: calc(var(--i, 0) * 80ms); }
+@utility enter-pop { animation: pop 0.6s var(--ease-spring) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+
+/* Scroll reveals run on the compositor with no JavaScript. Browsers without
+   scroll timelines simply show the content. */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: rise linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility skeleton { background: var(--color-line); border-radius: var(--radius-md); animation: var(--animate-shimmer); }
+
+/* Booth awning: striped fabric ending in scallops. */
+.awning {
+  --w: 2.5rem;
+  height: 1.75rem;
+  background: repeating-linear-gradient(90deg, var(--color-orange) 0 var(--w), var(--color-paper) var(--w) calc(var(--w) * 2));
+  mask:
+    linear-gradient(#000 0 0) top / 100% 0.55rem no-repeat,
+    radial-gradient(circle at 50% 0.5rem, #000 1.22rem, transparent 1.25rem) 0 0 / var(--w) 100% repeat-x;
+  animation: unroll 0.7s var(--ease-spring) backwards;
+}
+
+/* Gachapon machine */
+.gacha-capsule { transform-box: fill-box; transform-origin: center; }
+.gacha[data-spinning="true"] .gacha-capsule { animation: tumble 0.9s ease-in-out; animation-delay: calc(var(--i) * -70ms); }
+.gacha-knob { transform-box: fill-box; transform-origin: center; transition: rotate 0.9s var(--ease-spring); }
+.gacha-drop { transform-box: fill-box; transform-origin: center; animation: drop 0.7s var(--ease-spring) backwards; }
+@keyframes tumble {
+  25% { translate: 5px -12px; rotate: 40deg; }
+  50% { translate: -6px 3px; rotate: -30deg; }
+  75% { translate: 4px -6px; rotate: 20deg; }
+}
+@keyframes drop { from { translate: 0 -46px; rotate: -160deg; opacity: 0; } }
+
+/* Route changes: old page fades, new page settles in. The header stays put. */
+::view-transition-group(*) { animation-duration: 0.35s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-old(.page) { animation: 0.12s ease-out both fade-in reverse; }
+::view-transition-new(.page) { animation: 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both rise; }
+::view-transition-group(.product-photo) { animation-duration: 0.42s; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+@media print {
+  body { background: #fff; }
 }

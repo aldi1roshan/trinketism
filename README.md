@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Trinketism
 
-## Getting Started
+Public catalog, point of sale and back office for Trinketism, in one Next.js app backed by Supabase.
 
-First, run the development server:
+| Area | Path | Who |
+| --- | --- | --- |
+| Catalog website | `/`, `/catalog`, `/products/[slug]`, `/characters` | Everyone |
+| Register, own sales, stock levels, events | `/dashboard` | Staff and owners |
+| Costs, profit, refunds, products, users, settings | `/dashboard` | Owners |
+
+## Run it locally
+
+Needs Node 22 and Docker.
 
 ```bash
+npm install
+npm run db:start      # local Supabase; prints the URL and keys
+cp .env.example .env.local   # fill in from the output above
+npm run db:reset      # migrations plus clearly labelled demo data
+node --env-file=.env.local scripts/create-owner.mjs you@example.com "Your Name"
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Checks: `npm run typecheck`, `npm run lint`, `npm run test:db` (business rules, against the local database only). After changing a migration, run `npm run db:types`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Go live
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a Supabase project, then `npx supabase link --project-ref <ref>` and `npx supabase db push`. Demo data is not included.
+2. In Supabase, under Authentication, turn off public sign-ups. (New accounts have no access either way.)
+3. Import the GitHub repository in Vercel and add the variables from `.env.example`.
+4. Create the first owner: run `scripts/create-owner.mjs` with the production variables. Or add a user in the Supabase dashboard and run `select private.bootstrap_owner('you@example.com');` in the SQL editor.
+5. Sign in at `/login`. Under Settings, add the WhatsApp number, Instagram username and QRIS image.
 
-## Learn More
+## How the important parts work
 
-To learn more about Next.js, take a look at the following resources:
+- **Sales are one database function.** `create_sale` checks the event is active, takes prices from the database, locks stock, snapshots HPP and deducts stock in a single transaction. No role can write to sales or stock tables directly.
+- **Retries are safe.** The register saves a key before sending each sale. If the connection drops, it retries with the same key and the database returns the original sale.
+- **QRIS is checked by a person.** The cashier confirms the payment in GoPay Business, and their name and the time are stored. Nothing is verified automatically.
+- **HPP is a weighted average.** It changes only when stock comes in. Cancelled and restocked units return at the cost they were sold at.
+- **Profit = revenue - COGS - event expenses.** Every report reads one ledger view (`private.sales_ledger`). Refunds count on the day they were made. Units refunded but not restocked stay in COGS.
+- **Staff never receive cost data.** Costs are withheld by the database, not hidden by the interface.
+- **Public pages are cached** and refreshed when an owner edits the catalog or a sale changes stock.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`supabase/migrations` holds the schema and access rules, `src/lib/data` the reads, `src/actions` the validated writes.
