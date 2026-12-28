@@ -2,21 +2,18 @@
 
 import Image from "next/image";
 import { useState, ViewTransition } from "react";
-import { CategoryArt } from "@/components/brand/category-art";
+import { PhotoPlaceholder } from "@/components/site/photo-placeholder";
 import type { CatalogImage } from "@/lib/data/catalog";
 import { cx } from "@/lib/format";
 
-export function ProductGallery({ id, images, categorySlug }: { id: string; images: CatalogImage[]; categorySlug: string }) {
+export function ProductGallery({ id, images }: { id: string; images: CatalogImage[] }) {
   const [current, setCurrent] = useState(0);
   return (
     <div>
       <ViewTransition name={`product-${id}`} share="product-photo" default="none">
         <div className="relative aspect-square overflow-hidden rounded-2xl bg-butter">
           {images.length === 0 ? (
-            <div className="grid size-full place-items-center">
-              <CategoryArt slug={categorySlug} className="w-3/5 animate-float" />
-              <p className="absolute bottom-5 text-sm text-ink-soft">Photo coming soon</p>
-            </div>
+            <PhotoPlaceholder large />
           ) : (
             // Only the first and visited photos mount, then crossfade in place.
             images.map((image, i) =>

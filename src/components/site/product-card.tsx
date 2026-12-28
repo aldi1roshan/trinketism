@@ -1,7 +1,7 @@
 import { ViewTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { CategoryArt } from "@/components/brand/category-art";
+import { PhotoPlaceholder } from "@/components/site/photo-placeholder";
 import { cx, formatRupiah } from "@/lib/format";
 import type { Availability, CatalogProduct } from "@/lib/data/catalog";
 
@@ -11,8 +11,9 @@ const availability = {
   soldout: { label: "Sold out", className: "bg-line text-ink" },
 } as const;
 
-export function AvailabilityBadge({ value, className }: { value: Availability; className?: string }) {
-  const { label, className: tone } = availability[value];
+/** Demo items never claim to be in stock. */
+export function AvailabilityBadge({ value, isDemo, className }: { value: Availability; isDemo: boolean; className?: string }) {
+  const { label, className: tone } = isDemo ? { label: "Demo item", className: "bg-ink text-cream" } : availability[value];
   return <span className={cx("rounded-full px-3 py-1 text-xs font-extrabold", tone, className)}>{label}</span>;
 }
 
@@ -31,12 +32,10 @@ export function ProductCard({ product, priority = false }: { product: CatalogPro
               className="object-cover transition duration-500 ease-out group-hover:scale-105"
             />
           ) : (
-            <div className="grid size-full place-items-center">
-              <CategoryArt slug={product.categorySlug} className="w-3/5 transition duration-500 ease-spring group-hover:-rotate-6 group-hover:scale-110" />
-            </div>
+            <PhotoPlaceholder />
           )}
         </ViewTransition>
-        <AvailabilityBadge value={product.availability} className="absolute top-3 left-3" />
+        <AvailabilityBadge value={product.availability} isDemo={product.isDemo} className="absolute top-3 left-3" />
       </div>
       <div className="px-1 pt-3">
         <p className="text-sm text-ink-soft">{product.character ?? product.category}</p>

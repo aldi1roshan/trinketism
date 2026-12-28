@@ -22,9 +22,10 @@ export default async function EditProductPage({ params, searchParams }: PageProp
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await createClient();
-  const [{ data: product }, groups] = await Promise.all([
+  const [{ data: product }, groups, { data: others }] = await Promise.all([
     db.from("products").select("*, images:product_images(id, path, sort_order), stock:product_stock(on_hand, low_stock_threshold), cost:product_costs(avg_cost)").eq("id", id).order("sort_order", { referencedTable: "product_images" }).maybeSingle().throwOnError(),
     getGroups(),
+    db.from("products").select("id, name, sku").neq("id", id).neq("status", "archived").order("name").limit(1000).throwOnError(),
   ]);
   if (!product) notFound();
   const created = (await searchParams).created === "1";
@@ -41,7 +42,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_22rem]">
         <Card title="Details"><ProductForm key={product.id} product={product} characters={groups.characters} categories={groups.categories} /></Card>
         <div className="space-y-5">
-          <Card title="Photos"><ProductImages productId={product.id} images={product.images.map((i) => ({ id: i.id, url: catalogImageUrl(i.path) }))} /></Card>
+          <Card title="Photos"><ProductImages productId={product.id} characterName={groups.characters.find((c) => c.id === product.character_id)?.name} otherProducts={others} images={product.images.map((i) => ({ id: i.id, url: catalogImageUrl(i.path) }))} /></Card>
           <Card title="Stock and cost" actions={<Link href={`/dashboard/inventory/${product.id}`} className={textLink}>History</Link>}>
             <dl className="mb-4 grid grid-cols-2 gap-y-2 tabular-nums">
               <dt className="text-ink-soft">On hand</dt><dd className="text-right font-bold">{product.stock?.on_hand ?? 0}</dd>

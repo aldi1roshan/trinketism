@@ -1,12 +1,14 @@
 "use client";
 
-import { ImagePlus, LoaderCircle, Star, Trash2 } from "lucide-react";
+import { FolderInput, ImagePlus, LoaderCircle, RefreshCw, Star, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/action-result";
 import { uploadImage } from "@/lib/upload";
 import { buttonClass } from "@/components/ui/button";
-import { addProductImage, makeCoverImage, removeProductImage, setCharacterImage } from "@/actions/products";
+import { ActionForm, Select } from "@/components/ui/form";
+import { Modal } from "@/components/ui/modal";
+import { addProductImage, copyImageToCharacter, makeCoverImage, moveProductImage, removeProductImage, replaceProductImage, setCharacterImage } from "@/actions/products";
 import { setQrisImage } from "@/actions/admin";
 
 function useWork() {
@@ -25,13 +27,19 @@ function useWork() {
   return { pending, error, run };
 }
 
-function UploadButton({ label, pending, multiple, onFiles }: { label: string; pending: boolean; multiple?: boolean; onFiles: (files: File[]) => void }) {
+const iconButton = "grid size-9 place-items-center rounded-full hover:bg-butter disabled:opacity-50";
+
+function UploadButton({ label, pending, multiple, icon, onFiles }: { label: string; pending: boolean; multiple?: boolean; icon?: boolean; onFiles: (files: File[]) => void }) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button type="button" disabled={pending} onClick={() => input.current?.click()} className={buttonClass({ variant: "secondary", size: "sm" })}>
-        {pending ? <LoaderCircle className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {pending ? "Working…" : label}
-      </button>
+      {icon ? (
+        <button type="button" disabled={pending} onClick={() => input.current?.click()} aria-label={label} title="Replace" className={iconButton}><RefreshCw className="size-4" /></button>
+      ) : (
+        <button type="button" disabled={pending} onClick={() => input.current?.click()} className={buttonClass({ variant: "secondary", size: "sm" })}>
+          {pending ? <LoaderCircle className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {pending ? "Working…" : label}
+        </button>
+      )}
       <input
         ref={input} type="file" accept="image/*" multiple={multiple} hidden aria-label={label}
         onChange={(event) => {
@@ -45,20 +53,46 @@ function UploadButton({ label, pending, multiple, onFiles }: { label: string; pe
 }
 const Problem = ({ text }: { text?: string }) => (text ? <p role="alert" className="mt-3 font-semibold text-bad">{text}</p> : null);
 
-export function ProductImages({ productId, images }: { productId: string; images: { id: string; url: string }[] }) {
+export function ProductImages({ productId, images, characterName, otherProducts }: {
+  productId: string;
+  images: { id: string; url: string }[];
+  characterName?: string;
+  otherProducts: { id: string; name: string; sku: string }[];
+}) {
   const { pending, error, run } = useWork();
   return (
     <div>
       {images.length > 0 && (
-        <ul className="mb-4 grid grid-cols-3 gap-3">
+        <ul className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-2">
           {images.map((image, i) => (
             <li key={image.id} className="relative">
-              <Image src={image.url} alt={`Photo ${i + 1}`} width={200} height={200} className="aspect-square w-full rounded-md bg-butter object-cover" />
+              <Image src={image.url} alt={`Photo ${i + 1}`} width={300} height={300} className="aspect-square w-full rounded-md bg-butter object-cover" />
               {i === 0 && <span className="absolute top-1.5 left-1.5 rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-cream">Cover</span>}
               <div className="mt-1 flex justify-between">
-                {i > 0 ? (
-                  <button type="button" disabled={pending} onClick={() => run(() => makeCoverImage(productId, image.id))} aria-label={`Make photo ${i + 1} the cover`} title="Make cover" className="grid size-9 place-items-center rounded-full hover:bg-butter"><Star className="size-4" /></button>
-                ) : <span />}
+                {i > 0 && (
+                  <button type="button" disabled={pending} onClick={() => run(() => makeCoverImage(productId, image.id))} aria-label={`Make photo ${i + 1} the cover`} title="Make cover" className={iconButton}><Star className="size-4" /></button>
+                )}
+                <UploadButton
+                  icon label={`Replace photo ${i + 1}`} pending={pending}
+                  onFiles={([file]) => run(async () => replaceProductImage(image.id, await uploadImage(file, "catalog", `products/${productId}`)))}
+                />
+                <Modal title="Use this photo elsewhere" trigger={<FolderInput className="size-4" />} triggerLabel={`Use photo ${i + 1} elsewhere`} triggerClass={iconButton}>
+                  {characterName && (
+                    <div className="mb-6 border-b border-line pb-6">
+                      <p className="mb-3">Show a copy of this photo on the {characterName} card on the website.</p>
+                      <CopyToCharacter imageId={image.id} characterName={characterName} />
+                    </div>
+                  )}
+                  {otherProducts.length > 0 ? (
+                    <ActionForm action={moveProductImage} submitLabel="Move photo">
+                      <input type="hidden" name="image_id" value={image.id} />
+                      <Select name="product_id" label="Move it to another product" defaultValue="" hint="It will no longer show on this product.">
+                        <option value="" disabled>Choose a product</option>
+                        {otherProducts.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
+                      </Select>
+                    </ActionForm>
+                  ) : <p className="text-ink-soft">Add another product to move photos between them.</p>}
+                </Modal>
                 <button type="button" disabled={pending} onClick={() => run(() => removeProductImage(image.id))} aria-label={`Delete photo ${i + 1}`} title="Delete" className="grid size-9 place-items-center rounded-full text-bad hover:bg-bad-soft"><Trash2 className="size-4" /></button>
               </div>
             </li>
@@ -80,13 +114,35 @@ export function ProductImages({ productId, images }: { productId: string; images
   );
 }
 
+function CopyToCharacter({ imageId, characterName }: { imageId: string; characterName: string }) {
+  const { pending, error, run } = useWork();
+  const [done, setDone] = useState(false);
+  return (
+    <>
+      <button
+        type="button" disabled={pending} className={buttonClass({ variant: "secondary" })}
+        onClick={() => run(async () => {
+          setDone(false);
+          const result = await copyImageToCharacter(imageId);
+          setDone(result.ok);
+          return result;
+        })}
+      >
+        {pending && <LoaderCircle className="size-4 animate-spin" />} Use as {characterName} photo
+      </button>
+      {done && <p role="status" className="mt-3 font-semibold text-good">Done. The {characterName} card now shows this photo.</p>}
+      <Problem text={error} />
+    </>
+  );
+}
+
 export function CharacterImage({ id, name, url }: { id: string; name: string; url: string | null }) {
   const { pending, error, run } = useWork();
   return (
     <div>
       <div className="flex items-center gap-2">
-        {url && <Image src={url} alt="" width={40} height={40} className="size-10 rounded-full object-cover" />}
-        <UploadButton label={url ? "Change" : `Add image`} pending={pending} onFiles={([file]) => run(async () => setCharacterImage(id, await uploadImage(file, "catalog", `characters/${id}`, 600)))} />
+        {url && <Image src={url} alt="" width={80} height={100} className="h-12.5 w-10 rounded-sm object-cover" />}
+        <UploadButton label={url ? "Change" : `Add image`} pending={pending} onFiles={([file]) => run(async () => setCharacterImage(id, await uploadImage(file, "catalog", `characters/${id}`, 1200)))} />
         {url && <button type="button" disabled={pending} onClick={() => run(() => setCharacterImage(id, null))} aria-label={`Remove image for ${name}`} className="grid size-9 place-items-center rounded-full text-bad hover:bg-bad-soft"><Trash2 className="size-4" /></button>}
       </div>
       <Problem text={error} />

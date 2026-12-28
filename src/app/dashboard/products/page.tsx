@@ -20,6 +20,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/dashboa
   const params = await searchParams;
   const q = searchTerm(param(params.q));
   const status = statuses.find((s) => s === param(params.status));
+  const noPhoto = param(params.photos) === "missing" ? "missing" : undefined;
   const page = pageParam(params.page);
 
   let query = (await createClient())
@@ -31,7 +32,8 @@ export default async function ProductsPage({ searchParams }: PageProps<"/dashboa
     .range((page - 1) * SIZE, page * SIZE - 1);
   if (q) query = query.or(`name.ilike.%${q}%,sku.ilike.%${q}%`);
   if (status) query = query.eq("status", status);
-  const { data: products, count } = await getPage(query, `/dashboard/products${queryString({ q, status })}`);
+  if (noPhoto) query = query.is("images", null);
+  const { data: products, count } = await getPage(query, `/dashboard/products${queryString({ q, status, photos: noPhoto })}`);
 
   return (
     <>
@@ -52,12 +54,16 @@ export default async function ProductsPage({ searchParams }: PageProps<"/dashboa
           <option value="draft">Draft</option>
           <option value="archived">Archived</option>
         </select>
+        <select name="photos" key={`photos-${noPhoto}`} defaultValue={noPhoto ?? ""} aria-label="Photos" className={filterControl}>
+          <option value="">Any photos</option>
+          <option value="missing">No photo yet</option>
+        </select>
         <button className={buttonClass({ variant: "secondary" })}>Filter</button>
       </Form>
       <Card flush>
         {products.length === 0 ? (
-          <Empty title={q || status ? "No products match" : "No products yet"}>
-            {!q && !status && (user.isOwner ? "Add your first product, then receive stock for it under Inventory." : "Products will appear here once an owner adds them.")}
+          <Empty title={q || status || noPhoto ? "No products match" : "No products yet"}>
+            {!q && !status && !noPhoto && (user.isOwner ? "Add your first product, then receive stock for it under Inventory." : "Products will appear here once an owner adds them.")}
           </Empty>
         ) : (
           <Table caption="Products" head={["Product", "Type", { label: "Price", right: true }, { label: "In stock", right: true }, "Status"]}>
@@ -82,7 +88,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/dashboa
             ))}
           </Table>
         )}
-        <Pager page={page} total={count} size={SIZE} href={(n) => `/dashboard/products${queryString({ q, status, page: n })}`} />
+        <Pager page={page} total={count} size={SIZE} href={(n) => `/dashboard/products${queryString({ q, status, photos: noPhoto, page: n })}`} />
       </Card>
     </>
   );

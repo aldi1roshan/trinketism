@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CategoryArt } from "@/components/brand/category-art";
-import { CharacterTile } from "@/components/site/character-tile";
+import { CharacterGrid } from "@/components/site/character-card";
 import { EmptyShelf } from "@/components/site/empty-shelf";
 import { getFacets } from "@/lib/data/catalog";
 
@@ -18,13 +18,7 @@ export default async function CharactersPage() {
       {characters.length === 0 ? (
         <div className="mt-8"><EmptyShelf title="No characters here yet" /></div>
       ) : (
-        <ul className="mt-8 grid grid-cols-3 gap-x-4 gap-y-8 sm:grid-cols-5 lg:grid-cols-6">
-          {characters.map((character, i) => (
-            <li key={character.id} className="enter-pop" style={{ "--i": Math.min(i, 12) } as React.CSSProperties}>
-              <CharacterTile character={character} index={i} />
-            </li>
-          ))}
-        </ul>
+        <CharacterGrid characters={characters} itemClass="enter-pop" />
       )}
       {categories.length > 0 && (
         <>

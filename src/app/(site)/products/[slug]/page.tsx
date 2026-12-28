@@ -65,20 +65,22 @@ async function Product({ params }: { params: Props["params"] }) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {!product.isDemo && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
       <article className="mt-4 grid gap-8 md:grid-cols-2 lg:gap-14">
-        <ProductGallery id={product.id} images={product.images} categorySlug={product.categorySlug} />
+        <ProductGallery id={product.id} images={product.images} />
         <div className="md:py-4">
-          <AvailabilityBadge value={product.availability} className="inline-block text-sm" />
+          <AvailabilityBadge value={product.availability} isDemo={product.isDemo} className="inline-block text-sm" />
           <h1 className="mt-4 text-3xl leading-tight sm:text-4xl">{product.name}</h1>
           <p className="mt-3 text-3xl font-extrabold tabular-nums">{price}</p>
-          {product.availability === "preorder" && (
+          {product.availability === "preorder" && !product.isDemo && (
             <p className="mt-4 rounded-lg bg-warn-soft px-4 py-3">
               {product.preorderNote ?? "This item is on pre-order. Ask us for the estimated arrival."}
             </p>
           )}
           <div className="mt-7">
-            {contact.whatsappNumber ? (
+            {product.isDemo ? (
+              <p className="rounded-lg bg-warn-soft px-4 py-3">This is a demo item for previewing the website. The name, price and stock aren&apos;t real, and it isn&apos;t for sale.</p>
+            ) : contact.whatsappNumber ? (
               <a
                 href={whatsappLink(contact.whatsappNumber, productInquiry(contact.whatsappTemplate, { name: product.name, price, url }))}
                 target="_blank"
@@ -94,14 +96,14 @@ async function Product({ params }: { params: Props["params"] }) {
             ) : (
               <p className="rounded-lg bg-butter px-4 py-3">Online inquiries open soon. You can find us at our next booth.</p>
             )}
-            <p className="mt-3 text-sm text-ink-soft">Orders are arranged in chat. There is no online checkout.</p>
+            {!product.isDemo && <p className="mt-3 text-sm text-ink-soft">Orders are arranged in chat. There is no online checkout.</p>}
           </div>
           {product.description && <p className="mt-8 max-w-prose leading-relaxed whitespace-pre-line">{product.description}</p>}
           <dl className="mt-8 grid max-w-sm grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t-2 border-line pt-5">
             {product.character && (
               <>
                 <dt className="text-ink-soft">Character</dt>
-                <dd><Link href={`/catalog?character=${product.characterSlug}`} className="font-bold text-orange-ink underline underline-offset-4">{product.character}</Link></dd>
+                <dd><Link href={`/characters/${product.characterSlug}`} className="font-bold text-orange-ink underline underline-offset-4">{product.character}</Link></dd>
               </>
             )}
             <dt className="text-ink-soft">Type</dt>

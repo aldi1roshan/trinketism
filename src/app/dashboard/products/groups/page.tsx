@@ -19,6 +19,7 @@ export default async function GroupsPage() {
       <PageHeader title="Characters and types" back={{ href: "/dashboard/products", label: "Products" }} description="How customers browse the website." />
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <Card title="Characters" flush actions={<GroupForm kind="characters" noun="character" />}>
+          <p className="border-b border-line px-5 pb-4 text-sm text-ink-soft">Use your own merchandise photos; upright ones (4:5) fit best. Without one, the website shows the newest photographed product for that character.</p>
           <ul>{characters.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-2.5 first:border-0">
               <span className="font-bold">{c.name}</span>

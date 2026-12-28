@@ -98,6 +98,50 @@ export async function makeCoverImage(productId: string, imageId: string): Promis
   return { ok: true };
 }
 
+/** Swaps the file behind a photo, keeping its place (and cover status). */
+export async function replaceProductImage(imageId: string, path: string): Promise<ActionResult> {
+  await requireOwner();
+  const input = z.object({ imageId: z.uuid(), path: imagePath }).safeParse({ imageId, path });
+  if (!input.success) return invalid(input.error);
+  const db = await createClient();
+  const { data: before } = await db.from("product_images").select("path").eq("id", imageId).maybeSingle();
+  if (!before) return dbFailure({ message: "RECORD_NOT_FOUND" });
+  const { error } = await db.from("product_images").update({ path }).eq("id", imageId);
+  if (error) return dbFailure(error);
+  await db.storage.from("catalog").remove([before.path]);
+  updateTag(CATALOG_TAG);
+  return { ok: true };
+}
+
+export async function moveProductImage(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  await requireOwner();
+  const parsed = z.object({ image_id: f.id, product_id: f.id }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const { image_id, product_id } = parsed.data;
+  const db = await createClient();
+  const { data: last } = await db.from("product_images").select("sort_order").eq("product_id", product_id).order("sort_order", { ascending: false }).limit(1).maybeSingle();
+  const { data, error } = await db.from("product_images").update({ product_id, sort_order: (last?.sort_order ?? 0) + 1 }).eq("id", image_id).select("id");
+  if (error) return dbFailure(error, { "23503": "That product no longer exists. Reload the page." });
+  if (data.length === 0) return dbFailure({ message: "RECORD_NOT_FOUND" });
+  updateTag(CATALOG_TAG);
+  return { ok: true };
+}
+
+/** Copies a product photo to its character, so later changes to one never break the other. */
+export async function copyImageToCharacter(imageId: string): Promise<ActionResult> {
+  await requireOwner();
+  if (!z.uuid().safeParse(imageId).success) return dbFailure({ message: "INVALID_INPUT" });
+  const db = await createClient();
+  const { data: image } = await db.from("product_images").select("path, product:products!inner(character_id)").eq("id", imageId).maybeSingle();
+  if (!image) return dbFailure({ message: "RECORD_NOT_FOUND" });
+  const characterId = image.product.character_id;
+  if (!characterId) return { ok: false, message: "Choose a character for this product first." };
+  const path = `characters/${characterId}/${crypto.randomUUID()}.${image.path.split(".").pop()}`;
+  const { error } = await db.storage.from("catalog").copy(image.path, path);
+  if (error) return { ok: false, message: "The photo couldn't be copied. Try again." };
+  return setCharacterImage(characterId, path);
+}
+
 // Characters and categories --------------------------------------------------
 const groupSchema = z.object({ kind: z.enum(["characters", "categories"]), id: f.optionalId, name: f.text(80) });
 

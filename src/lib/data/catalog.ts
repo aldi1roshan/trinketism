@@ -20,6 +20,7 @@ export type CatalogProduct = {
   category: string;
   categorySlug: string;
   image: CatalogImage | null;
+  isDemo: boolean;
 };
 export type CatalogProductDetail = CatalogProduct & {
   description: string;
@@ -47,10 +48,14 @@ export function parseCatalogFilters(params: Record<string, string | string[] | u
 }
 
 const COLUMNS =
-  "id, slug, name, price, availability, in_stock, description, preorder_note, character:characters(name, slug), category:categories!inner(name, slug), images:product_images(path, alt, sort_order)";
+  "id, sku, slug, name, price, availability, in_stock, description, preorder_note, character:characters(name, slug), category:categories!inner(name, slug), images:product_images(path, alt, sort_order)";
+
+/** Test records use this SKU prefix. The website labels them and never offers them for sale. */
+const DEMO_SKU = "DEMO-";
 
 type Row = {
   id: string;
+  sku: string;
   slug: string;
   name: string;
   price: number;
@@ -81,11 +86,12 @@ function toDetail(row: Row): CatalogProductDetail {
     preorderNote: row.preorder_note,
     images,
     image: images[0] ?? null,
+    isDemo: row.sku.startsWith(DEMO_SKU),
   };
 }
 function toCard(row: Row): CatalogProduct {
-  const { id, slug, name, price, availability, character, category, categorySlug, image } = toDetail(row);
-  return { id, slug, name, price, availability, character, category, categorySlug, image };
+  const { id, slug, name, price, availability, character, category, categorySlug, image, isDemo } = toDetail(row);
+  return { id, slug, name, price, availability, character, category, categorySlug, image, isDemo };
 }
 
 function cached() {
@@ -98,17 +104,25 @@ export async function getFacets(): Promise<{ characters: Facet[]; categories: Fa
   cached();
   if (!isSupabaseConfigured) return { characters: [], categories: [] };
   const db = createPublicClient();
-  const [characters, categories] = await Promise.all([
+  const [characters, categories, photographed] = await Promise.all([
     db.from("characters").select("id, name, slug, image_path").order("sort_order").order("name").throwOnError(),
     db.from("categories").select("id, name, slug").order("sort_order").order("name").throwOnError(),
+    db.from("products").select("character_id, images:product_images!inner(path, sort_order)")
+      .eq("status", "published").not("character_id", "is", null).not("sku", "like", `${DEMO_SKU}%`)
+      .order("published_at", { ascending: false }).order("sort_order", { referencedTable: "product_images" })
+      .limit(1, { referencedTable: "product_images" }).limit(500).throwOnError(),
   ]);
+  // Without a photo of its own, a character shows the newest photographed product filed under it.
+  const productPhoto = new Map<string | null, string>();
+  for (const { character_id, images } of photographed.data) {
+    if (images[0] && !productPhoto.has(character_id)) productPhoto.set(character_id, images[0].path);
+  }
+  const photo = (id: string, own: string | null) => own ?? productPhoto.get(id) ?? null;
   return {
-    characters: characters.data.map((c) => ({
-      id: c.id,
-      name: c.name,
-      slug: c.slug,
-      image: c.image_path ? catalogImageUrl(c.image_path) : null,
-    })),
+    characters: characters.data.map((c) => {
+      const path = photo(c.id, c.image_path);
+      return { id: c.id, name: c.name, slug: c.slug, image: path && catalogImageUrl(path) };
+    }),
     categories: categories.data.map((c) => ({ ...c, image: null })),
   };
 }

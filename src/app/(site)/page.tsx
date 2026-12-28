@@ -1,7 +1,7 @@
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import Link from "next/link";
 import { CategoryArt } from "@/components/brand/category-art";
-import { CharacterTile } from "@/components/site/character-tile";
+import { CharacterGrid } from "@/components/site/character-card";
 import { EmptyShelf } from "@/components/site/empty-shelf";
 import { GachaMachine, type GachaPrize } from "@/components/site/gacha-machine";
 import { InstagramIcon } from "@/components/site/icons";
@@ -58,13 +58,7 @@ export default async function HomePage() {
         {facets.characters.length > 0 && (
           <section aria-labelledby="characters-title">
             <h2 id="characters-title" className="text-3xl sm:text-4xl">Who are you looking for?</h2>
-            <ul className="mt-8 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-5 lg:grid-cols-9">
-              {facets.characters.slice(0, 9).map((character, n) => (
-                <li key={character.id} className="reveal">
-                  <CharacterTile character={character} index={n} />
-                </li>
-              ))}
-            </ul>
+            <CharacterGrid characters={facets.characters.slice(0, 9)} itemClass="reveal" />
           </section>
         )}
 

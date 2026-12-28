@@ -74,6 +74,24 @@
 
 @utility skeleton { background: var(--color-line); border-radius: var(--radius-md); animation: var(--animate-shimmer); }
 
+/* Scattered dots behind anything still waiting for a photo. They fade out in the middle, under the text. */
+@utility confetti {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      radial-gradient(circle, rgb(255 253 252 / 0.9) 0 5px, transparent 5.5px),
+      radial-gradient(circle, rgb(255 253 252 / 0.7) 0 3px, transparent 3.5px);
+    background-size: 52px 52px, 38px 38px;
+    background-position: 6px 10px, 28px 30px;
+    mask-image: radial-gradient(ellipse closest-side, transparent 75%, #000 115%);
+  }
+}
+
 /* Booth awning: striped fabric ending in scallops. */
 .awning {
   --w: 2.5rem;

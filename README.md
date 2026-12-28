@@ -36,6 +36,9 @@ Checks: `npm run typecheck`, `npm run lint`, `npm run test:db` (business rules, 
 
 ## How the important parts work
 
+- **Photos** live in the public `catalog` bucket in Supabase Storage: `products/<product id>/` and `characters/<character id>/`. Only owners can upload, replace, move or delete them, from Products and from Characters and types. Nothing is hardcoded: no photo means the site says "Photo coming soon". A character without its own photo shows the newest photographed product filed under it.
+- **Demo records** have a SKU starting with `DEMO-`. The site labels them "Demo item", hides their availability and offers no WhatsApp order for them.
+
 - **Sales are one database function.** `create_sale` checks the event is active, takes prices from the database, locks stock, snapshots HPP and deducts stock in a single transaction. No role can write to sales or stock tables directly.
 - **Retries are safe.** The register saves a key before sending each sale. If the connection drops, it retries with the same key and the database returns the original sale.
 - **QRIS is checked by a person.** The cashier confirms the payment in GoPay Business, and their name and the time are stored. Nothing is verified automatically.
