@@ -6,6 +6,9 @@ export const siteUrl = (
     : "http://localhost:3000")
 ).replace(/\/$/, "");
 
+/** Search engines are kept out until launch: set ALLOW_INDEXING=true and redeploy. */
+export const allowIndexing = process.env.ALLOW_INDEXING === "true";
+
 export function whatsappLink(number: string, message: string) {
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }

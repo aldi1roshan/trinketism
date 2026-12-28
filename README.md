@@ -32,6 +32,7 @@ Checks: `npm run typecheck`, `npm run lint`, `npm run test:db` (business rules, 
 5. Run `node --env-file=.env.hosted.local scripts/check-setup.mjs`. It only reads, and says what is still missing.
 6. Import the GitHub repository in Vercel and add the same variables, with `NEXT_PUBLIC_SITE_URL` set to the public address.
 7. Sign in at `/login`. Under Settings, add the WhatsApp number, Instagram username and QRIS image.
+8. The site tells search engines not to list it. At the official launch, set `ALLOW_INDEXING=true` in Vercel and redeploy.
 
 ## How the important parts work
 
