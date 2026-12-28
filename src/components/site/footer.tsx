@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
-import { getContact } from "@/lib/data/catalog";
+import { getContact, getFacets } from "@/lib/data/catalog";
 import { whatsappLink } from "@/lib/site";
 import { InstagramIcon, WhatsAppIcon } from "./icons";
 
 export async function SiteFooter() {
-  const { whatsappNumber, instagram } = await getContact();
+  const [{ whatsappNumber, instagram }, { characters }] = await Promise.all([getContact(), getFacets()]);
+  const hasCredits = characters.some((c) => c.photos.some((p) => p.credit));
   return (
     <footer className="mt-24 bg-ink text-cream">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-12 sm:px-6 md:flex-row md:items-start md:justify-between">
@@ -31,6 +32,7 @@ export async function SiteFooter() {
       </div>
       <p className="mx-auto max-w-6xl border-t border-cream/20 px-4 py-5 text-sm text-cream/75 sm:px-6">
         Characters and trademarks belong to their respective owners.
+        {hasCredits && <> <Link href="/credits" className="underline underline-offset-2 hover:text-cream">Photo credits</Link></>}
       </p>
     </footer>
   );

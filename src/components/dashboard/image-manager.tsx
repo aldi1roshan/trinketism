@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderInput, ImagePlus, LoaderCircle, RefreshCw, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, FolderInput, ImagePlus, LoaderCircle, RefreshCw, Star, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/action-result";
@@ -8,7 +8,10 @@ import { uploadImage } from "@/lib/upload";
 import { buttonClass } from "@/components/ui/button";
 import { ActionForm, Select } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
-import { addProductImage, copyImageToCharacter, makeCoverImage, moveProductImage, removeProductImage, replaceProductImage, setCharacterImage } from "@/actions/products";
+import {
+  addCharacterImage, addProductImage, copyImageToCharacter, makeCoverImage, moveImageEarlier, moveProductImage,
+  removeCharacterImage, removeProductImage, replaceCharacterImage, replaceProductImage,
+} from "@/actions/products";
 import { setQrisImage } from "@/actions/admin";
 
 function useWork() {
@@ -69,6 +72,7 @@ export function ProductImages({ productId, images, characterName, otherProducts 
               <Image src={image.url} alt={`Photo ${i + 1}`} width={300} height={300} className="aspect-square w-full rounded-md bg-butter object-cover" />
               {i === 0 && <span className="absolute top-1.5 left-1.5 rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-cream">Cover</span>}
               <div className="mt-1 flex justify-between">
+                {i > 1 && <MoveEarlier kind="product" id={image.id} n={i + 1} pending={pending} run={run} />}
                 {i > 0 && (
                   <button type="button" disabled={pending} onClick={() => run(() => makeCoverImage(productId, image.id))} aria-label={`Make photo ${i + 1} the cover`} title="Make cover" className={iconButton}><Star className="size-4" /></button>
                 )}
@@ -136,17 +140,47 @@ function CopyToCharacter({ imageId, characterName }: { imageId: string; characte
   );
 }
 
-export function CharacterImage({ id, name, url }: { id: string; name: string; url: string | null }) {
+type CharacterPhoto = { id: string; url: string; credit: string | null };
+
+export function CharacterPhotos({ id, name, images }: { id: string; name: string; images: CharacterPhoto[] }) {
   const { pending, error, run } = useWork();
+  const upload = (file: File) => uploadImage(file, "catalog", `characters/${id}`, 1200);
   return (
     <div>
-      <div className="flex items-center gap-2">
-        {url && <Image src={url} alt="" width={80} height={100} className="h-12.5 w-10 rounded-sm object-cover" />}
-        <UploadButton label={url ? "Change" : `Add image`} pending={pending} onFiles={([file]) => run(async () => setCharacterImage(id, await uploadImage(file, "catalog", `characters/${id}`, 1200)))} />
-        {url && <button type="button" disabled={pending} onClick={() => run(() => setCharacterImage(id, null))} aria-label={`Remove image for ${name}`} className="grid size-9 place-items-center rounded-full text-bad hover:bg-bad-soft"><Trash2 className="size-4" /></button>}
-      </div>
+      {images.length > 0 && (
+        <ul className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {images.map((image, i) => (
+            <li key={image.id} className="relative">
+              <Image src={image.url} alt={`${name} photo ${i + 1}`} width={240} height={300} className="aspect-4/5 w-full rounded-md bg-butter object-cover" />
+              {i === 0 && <span className="absolute top-1.5 left-1.5 rounded-full bg-ink px-2 py-0.5 text-xs font-bold text-cream">Card</span>}
+              <div className="mt-1 flex justify-between">
+                {i > 0 && <MoveEarlier kind="character" id={image.id} n={i + 1} pending={pending} run={run} />}
+                <UploadButton icon label={`Replace ${name} photo ${i + 1}`} pending={pending} onFiles={([file]) => run(async () => replaceCharacterImage(image.id, await upload(file)))} />
+                <button type="button" disabled={pending} onClick={() => run(() => removeCharacterImage(image.id))} aria-label={`Delete ${name} photo ${i + 1}`} title="Delete" className="grid size-9 place-items-center rounded-full text-bad hover:bg-bad-soft"><Trash2 className="size-4" /></button>
+              </div>
+              {image.credit && <p className="text-xs text-ink-soft">Example photo by {image.credit}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <UploadButton
+        label={`Add ${name} photos`} multiple pending={pending}
+        onFiles={(files) => run(async () => {
+          for (const file of files) {
+            const result = await addCharacterImage(id, await upload(file));
+            if (!result.ok) return result;
+          }
+        })}
+      />
+      <p className="mt-2 text-sm text-ink-soft">The first photo is the card on the website. Upright photos (4:5) fit best.</p>
       <Problem text={error} />
     </div>
+  );
+}
+
+function MoveEarlier({ kind, id, n, pending, run }: { kind: "product" | "character"; id: string; n: number; pending: boolean; run: (work: () => Promise<ActionResult>) => void }) {
+  return (
+    <button type="button" disabled={pending} onClick={() => run(() => moveImageEarlier(kind, id))} aria-label={`Move photo ${n} earlier`} title="Move earlier" className={iconButton}><ArrowLeft className="size-4" /></button>
   );
 }
 

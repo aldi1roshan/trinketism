@@ -1,0 +1,23 @@
+-- Example photos so no character starts empty. All are licensed for commercial use and changes.
+-- They show the kind of merchandise, not Trinketism's stock: replace them in the dashboard before launch.
+insert into public.character_images (character_id, path, alt, sort_order, credit_author, credit_license, credit_license_url, credit_source_url)
+select c.id, v.path, v.alt, v.sort_order, v.author, v.license, v.license_url, v.source_url
+from (values
+  ('chiikawa', '/photos/characters/chiikawa-mochi-sweets.jpg', 'Chiikawa character mochi sweets made by Bandai', 1, 'KKPCW（Kyu3）', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/', 'https://commons.wikimedia.org/wiki/File:%E9%A3%9F%E3%81%B9%E3%83%9E%E3%82%B9%E3%83%A2%E3%83%83%E3%83%81_%E3%81%A1%E3%81%84%E3%81%8B%E3%82%8F.jpg'),
+  ('snoopy', '/photos/characters/snoopy-town-shop.jpg', 'Snoopy figure and Peanuts goods at the Snoopy Town shop in Yokohama', 1, 'todd.vision', 'CC BY 2.0', 'https://creativecommons.org/licenses/by/2.0/', 'https://commons.wikimedia.org/wiki/File:Snoopy_Town_Yokohama.jpg'),
+  ('kirby', '/photos/characters/kirby-cafe-goods.jpg', 'Kirby Café keychain, boxed goods and a Kirby-shaped bun', 1, 'lazy fri13th', 'CC BY 2.0', 'https://creativecommons.org/licenses/by/2.0/', 'https://commons.wikimedia.org/wiki/File:Kirby_cafe_-_52929163962.jpg'),
+  ('tamagotchi', '/photos/characters/tamagotchi-connection-yellow.jpg', 'Yellow Tamagotchi Connection with a beaded charm', 1, 'Tgsflash', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/', 'https://commons.wikimedia.org/wiki/File:Tamagotchi_Connexion_v4.jpg'),
+  ('miffy', '/photos/characters/miffy-shop-window.jpg', 'Miffy plush toys in the window of the Miffy shop in Amsterdam', 1, 'CvandenHil', 'CC BY-SA 2.5', 'https://creativecommons.org/licenses/by-sa/2.5/', 'https://commons.wikimedia.org/wiki/File:Nijntje_Amsterdam,_Toyshop_Beethovenstraat.jpg'),
+  ('moomin', '/photos/characters/moomin-fur-toys.jpg', 'Vintage furry Moomin toys from the 1950s', 1, 'Helsinki City Museum', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/', 'https://commons.wikimedia.org/wiki/File:Moomin_toys.jpg'),
+  ('sanrio', '/photos/characters/hello-kitty-doll.jpg', 'Vintage Hello Kitty doll with a red bow', 1, 'José Rosael and Hélio Nobre / Museu Paulista da USP', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/', 'https://commons.wikimedia.org/wiki/File:Boneca_Hello_Kitty,_Acervo_do_Museu_Paulista_da_USP_(1).jpg'),
+  ('peko-chan', '/photos/characters/peko-chan-shop-doll.jpg', 'Peko-chan doll in a red and white kimono', 1, '電車(新幹線)でゴー！', 'CC0', 'https://creativecommons.org/publicdomain/zero/1.0/', 'https://commons.wikimedia.org/wiki/File:%E3%81%8A%E9%A1%98%E3%81%84LOOK%EF%BC%81_%E6%81%8B%E3%81%99%E3%82%8B%E7%A5%9E%E7%A4%BE_01.jpg'),
+  ('other', '/photos/characters/gachapon-capsules.jpg', 'Colourful gachapon capsules', 1, 'Charles Nguyen', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/', 'https://commons.wikimedia.org/wiki/File:Gachapon.jpg'),
+  ('kirby', '/photos/characters/waddle-dee-plush.jpg', 'Waddle Dee plush at the Kirby Café table', 2, 'lazy fri13th', 'CC BY 2.0', 'https://creativecommons.org/licenses/by/2.0/', 'https://commons.wikimedia.org/wiki/File:Kirby_cafe_-_52929903139.jpg'),
+  ('tamagotchi', '/photos/characters/tamagotchi-rainbow.jpg', 'Rainbow Tamagotchi', 2, 'Nori Norisa', 'CC BY 2.0', 'https://creativecommons.org/licenses/by/2.0/', 'https://commons.wikimedia.org/wiki/File:%E3%81%9F%E3%81%BE%E3%81%94%E3%81%A3%E3%81%A1%E5%A4%89%E3%81%AA%E3%81%AE%E3%81%AA%E3%81%A3%E3%81%9F_(53702651578).jpg'),
+  ('tamagotchi', '/photos/characters/tamagotchi-connection-orange.jpg', 'Orange Tamagotchi Connection with star charms', 3, 'Tgsflash', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/', 'https://commons.wikimedia.org/wiki/File:Tamagotchi_Connection_(Uratama)_V4.5.jpg'),
+  ('moomin', '/photos/characters/moomin-mug.jpg', 'Moomin mug with coffee', 2, 'Aaaatu', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/', 'https://commons.wikimedia.org/wiki/File:Bacha_Coffee_Moomin_mug.jpg'),
+  ('sanrio', '/photos/characters/hello-kitty-capsules.jpg', 'Hello Kitty capsule toys in a gachapon machine', 2, 'ZoAmichi Kai', 'CC BY 2.0', 'https://creativecommons.org/licenses/by/2.0/', 'https://commons.wikimedia.org/wiki/File:%E3%82%AD%E3%83%86%E3%82%A3%E3%83%9C%E3%83%BC%E3%83%AB_2010_(4467908446).jpg')
+) as v (slug, path, alt, sort_order, author, license, license_url, source_url)
+join public.characters c on c.slug = v.slug
+where not exists (select 1 from public.character_images i where i.character_id = c.id)
+on conflict (path) do nothing;

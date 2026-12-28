@@ -1,7 +1,7 @@
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import Link from "next/link";
 import { CategoryArt } from "@/components/brand/category-art";
-import { CharacterGrid } from "@/components/site/character-card";
+import { CharacterGrid, PhotoWall } from "@/components/site/character-card";
 import { EmptyShelf } from "@/components/site/empty-shelf";
 import { GachaMachine, type GachaPrize } from "@/components/site/gacha-machine";
 import { InstagramIcon } from "@/components/site/icons";
@@ -77,6 +77,8 @@ export default async function HomePage() {
             </EmptyShelf>
           )}
         </section>
+
+        <PhotoWall characters={facets.characters} />
 
         <section aria-label="Ready Stock and Pre-order" className="grid gap-5 md:grid-cols-2">
           <AvailabilityPanel

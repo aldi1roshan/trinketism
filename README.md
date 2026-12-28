@@ -36,7 +36,8 @@ Checks: `npm run typecheck`, `npm run lint`, `npm run test:db` (business rules, 
 
 ## How the important parts work
 
-- **Photos** live in the public `catalog` bucket in Supabase Storage: `products/<product id>/` and `characters/<character id>/`. Only owners can upload, replace, move or delete them, from Products and from Characters and types. Nothing is hardcoded: no photo means the site says "Photo coming soon". A character without its own photo shows the newest photographed product filed under it.
+- **Photos** live in the public `catalog` bucket in Supabase Storage: `products/<product id>/` and `characters/<character id>/`. Only owners can upload, replace, order, move or delete them, from Products and from Characters and types. No photo means the site says "Photo coming soon". A character without its own photo shows the newest photographed product filed under it.
+- **Example photos** in `public/photos/characters/` came from Wikimedia Commons under licenses that allow commercial use. Each one's photographer, license and source are in `character_images` and on `/credits`. The licenses cover the photographs, not the characters, so replace them with your own photos before launch. Replacing one in the dashboard also clears its credit.
 - **Demo records** have a SKU starting with `DEMO-`. The site labels them "Demo item", hides their availability and offers no WhatsApp order for them.
 
 - **Sales are one database function.** `create_sale` checks the event is active, takes prices from the database, locks stock, snapshots HPP and deducts stock in a single transaction. No role can write to sales or stock tables directly.

@@ -24,6 +24,11 @@ const productSchema = z.object({
   is_featured: f.checkbox,
 });
 
+/** Photos that ship with the website ("/photos/...") are not in Storage. */
+async function removeFile(db: Awaited<ReturnType<typeof createClient>>, path: string) {
+  if (!path.startsWith("/")) await db.storage.from("catalog").remove([path]);
+}
+
 const duplicate = { "23505": "Another product already uses that SKU or web address." };
 
 export async function saveProduct(_: ActionResult | null, form: FormData): Promise<ActionResult> {
@@ -139,7 +144,11 @@ export async function copyImageToCharacter(imageId: string): Promise<ActionResul
   const path = `characters/${characterId}/${crypto.randomUUID()}.${image.path.split(".").pop()}`;
   const { error } = await db.storage.from("catalog").copy(image.path, path);
   if (error) return { ok: false, message: "The photo couldn't be copied. Try again." };
-  return setCharacterImage(characterId, path);
+  const { data: first } = await db.from("character_images").select("sort_order").eq("character_id", characterId).order("sort_order").limit(1).maybeSingle();
+  const { error: failed } = await db.from("character_images").insert({ character_id: characterId, path, sort_order: (first?.sort_order ?? 1) - 1 });
+  if (failed) return dbFailure(failed);
+  updateTag(CATALOG_TAG);
+  return { ok: true };
 }
 
 // Characters and categories --------------------------------------------------
@@ -174,17 +183,67 @@ export async function deleteGroup(_: ActionResult | null, form: FormData): Promi
   return { ok: true };
 }
 
-export async function setCharacterImage(characterId: string, path: string | null): Promise<ActionResult> {
+export async function addCharacterImage(characterId: string, path: string): Promise<ActionResult> {
   await requireOwner();
-  const input = z.object({ characterId: z.uuid(), path: imagePath.nullable() }).safeParse({ characterId, path });
+  const input = z.object({ characterId: z.uuid(), path: imagePath }).safeParse({ characterId, path });
   if (!input.success) return invalid(input.error);
   const db = await createClient();
-  const { data: before } = await db.from("characters").select("image_path").eq("id", characterId).maybeSingle();
-  const { error } = await db.from("characters").update({ image_path: path }).eq("id", characterId);
+  const { data: last } = await db.from("character_images").select("sort_order").eq("character_id", characterId).order("sort_order", { ascending: false }).limit(1).maybeSingle();
+  const { error } = await db.from("character_images").insert({ character_id: characterId, path, sort_order: (last?.sort_order ?? 0) + 1 });
   if (error) return dbFailure(error);
-  if (before?.image_path) await db.storage.from("catalog").remove([before.image_path]);
   updateTag(CATALOG_TAG);
   return { ok: true };
+}
+
+/** The new photo is the shop's own, so any description and credit of the old one goes with it. */
+export async function replaceCharacterImage(imageId: string, path: string): Promise<ActionResult> {
+  await requireOwner();
+  const input = z.object({ imageId: z.uuid(), path: imagePath }).safeParse({ imageId, path });
+  if (!input.success) return invalid(input.error);
+  const db = await createClient();
+  const { data: before } = await db.from("character_images").select("path").eq("id", imageId).maybeSingle();
+  if (!before) return dbFailure({ message: "RECORD_NOT_FOUND" });
+  const { error } = await db.from("character_images")
+    .update({ path, alt: "", credit_author: null, credit_license: null, credit_license_url: null, credit_source_url: null })
+    .eq("id", imageId);
+  if (error) return dbFailure(error);
+  await removeFile(db, before.path);
+  updateTag(CATALOG_TAG);
+  return { ok: true };
+}
+
+export async function removeCharacterImage(imageId: string): Promise<ActionResult> {
+  await requireOwner();
+  if (!z.uuid().safeParse(imageId).success) return dbFailure({ message: "INVALID_INPUT" });
+  const db = await createClient();
+  const { data, error } = await db.from("character_images").delete().eq("id", imageId).select("path").maybeSingle();
+  if (error) return dbFailure(error);
+  if (data) await removeFile(db, data.path);
+  updateTag(CATALOG_TAG);
+  return { ok: true };
+}
+
+/** Swaps a photo with the one before it. Renumbers, because older rows can share a position. */
+export async function moveImageEarlier(kind: "product" | "character", imageId: string): Promise<ActionResult> {
+  await requireOwner();
+  if (!z.uuid().safeParse(imageId).success) return dbFailure({ message: "INVALID_INPUT" });
+  const db = await createClient();
+  let ids: string[] = [];
+  if (kind === "product") {
+    const { data: image } = await db.from("product_images").select("product_id").eq("id", imageId).maybeSingle();
+    if (image) ids = (await db.from("product_images").select("id").eq("product_id", image.product_id).order("sort_order").order("id").throwOnError()).data.map((i) => i.id);
+  } else {
+    const { data: image } = await db.from("character_images").select("character_id").eq("id", imageId).maybeSingle();
+    if (image) ids = (await db.from("character_images").select("id").eq("character_id", image.character_id).order("sort_order").order("id").throwOnError()).data.map((i) => i.id);
+  }
+  const at = ids.indexOf(imageId);
+  if (at < 0) return dbFailure({ message: "RECORD_NOT_FOUND" });
+  if (at > 0) [ids[at - 1], ids[at]] = [ids[at], ids[at - 1]];
+  const table = kind === "product" ? "product_images" : "character_images";
+  const results = await Promise.all(ids.map((id, i) => db.from(table).update({ sort_order: i + 1 }).eq("id", id)));
+  const failed = results.find((r) => r.error);
+  updateTag(CATALOG_TAG);
+  return failed?.error ? dbFailure(failed.error) : { ok: true };
 }
 
 // Inventory ------------------------------------------------------------------

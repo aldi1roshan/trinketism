@@ -35,7 +35,8 @@ export async function getEventOptions() {
 export async function getGroups() {
   const db = await createClient();
   const [characters, categories] = await Promise.all([
-    db.from("characters").select("id, name, slug, image_path").order("sort_order").order("name").throwOnError(),
+    db.from("characters").select("id, name, slug, images:character_images(id, path, credit_author, credit_license)").order("sort_order").order("name")
+      .order("sort_order", { referencedTable: "character_images" }).throwOnError(),
     db.from("categories").select("id, name, slug").order("sort_order").order("name").throwOnError(),
   ]);
   return { characters: characters.data, categories: categories.data };

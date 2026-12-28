@@ -9,7 +9,8 @@ export const CATALOG_TAG = "catalog";
 export const PAGE_SIZE = 24;
 
 export type Availability = "ready" | "preorder" | "soldout";
-export type CatalogImage = { url: string; alt: string };
+export type PhotoCredit = { author: string; license: string; licenseUrl: string; sourceUrl: string };
+export type CatalogImage = { url: string; alt: string; credit?: PhotoCredit };
 export type CatalogProduct = {
   id: string;
   slug: string;
@@ -28,7 +29,9 @@ export type CatalogProductDetail = CatalogProduct & {
   characterSlug: string | null;
   images: CatalogImage[];
 };
-export type Facet = { id: string; name: string; slug: string; image: string | null };
+export type Facet = { id: string; name: string; slug: string };
+/** The first photo is the one on the character's card. */
+export type CharacterFacet = Facet & { photos: CatalogImage[] };
 
 export const SORTS = { newest: "Newest", "price-asc": "Price: low to high", "price-desc": "Price: high to low" } as const;
 
@@ -99,13 +102,14 @@ function cached() {
   cacheLife("minutes");
 }
 
-export async function getFacets(): Promise<{ characters: Facet[]; categories: Facet[] }> {
+export async function getFacets(): Promise<{ characters: CharacterFacet[]; categories: Facet[] }> {
   "use cache";
   cached();
   if (!isSupabaseConfigured) return { characters: [], categories: [] };
   const db = createPublicClient();
   const [characters, categories, photographed] = await Promise.all([
-    db.from("characters").select("id, name, slug, image_path").order("sort_order").order("name").throwOnError(),
+    db.from("characters").select("id, name, slug, images:character_images(path, alt, credit_author, credit_license, credit_license_url, credit_source_url)").order("sort_order").order("name")
+      .order("sort_order", { referencedTable: "character_images" }).throwOnError(),
     db.from("categories").select("id, name, slug").order("sort_order").order("name").throwOnError(),
     db.from("products").select("character_id, images:product_images!inner(path, sort_order)")
       .eq("status", "published").not("character_id", "is", null).not("sku", "like", `${DEMO_SKU}%`)
@@ -117,13 +121,20 @@ export async function getFacets(): Promise<{ characters: Facet[]; categories: Fa
   for (const { character_id, images } of photographed.data) {
     if (images[0] && !productPhoto.has(character_id)) productPhoto.set(character_id, images[0].path);
   }
-  const photo = (id: string, own: string | null) => own ?? productPhoto.get(id) ?? null;
   return {
     characters: characters.data.map((c) => {
-      const path = photo(c.id, c.image_path);
-      return { id: c.id, name: c.name, slug: c.slug, image: path && catalogImageUrl(path) };
+      const photos: CatalogImage[] = c.images.map((i) => ({
+        url: catalogImageUrl(i.path),
+        alt: i.alt || `${c.name} merchandise`,
+        credit: i.credit_author && i.credit_license && i.credit_license_url && i.credit_source_url
+          ? { author: i.credit_author, license: i.credit_license, licenseUrl: i.credit_license_url, sourceUrl: i.credit_source_url }
+          : undefined,
+      }));
+      const borrowed = productPhoto.get(c.id);
+      if (photos.length === 0 && borrowed) photos.push({ url: catalogImageUrl(borrowed), alt: `${c.name} merchandise` });
+      return { id: c.id, name: c.name, slug: c.slug, photos };
     }),
-    categories: categories.data.map((c) => ({ ...c, image: null })),
+    categories: categories.data,
   };
 }
 

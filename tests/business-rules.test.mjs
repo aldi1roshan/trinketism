@@ -325,7 +325,7 @@ describe("audit regressions", () => {
     const rows = {
       products: { sku: "x", name: "xx", slug: "xx", price: 1, category_id: categoryId }, characters: { name: "x", slug: "x" }, categories: { name: "x", slug: "x" },
       events: { name: "xx", location: "xx", starts_on: "2026-12-27", ends_on: "2026-12-27" }, event_expenses: { event_id: eventId, category: "other", amount: 1, spent_on: "2026-12-27" },
-      product_images: { product_id: await product(), path: "x" }, transactions: { code: "x" }, transaction_items: { quantity: 1 }, refunds: { amount: 1 }, stock_movements: { quantity: 1 }, notifications: { title: "x" }, profiles: { email: "x" },
+      product_images: { product_id: await product(), path: "x" }, character_images: { character_id: randomUUID(), path: "characters/x" }, transactions: { code: "x" }, transaction_items: { quantity: 1 }, refunds: { amount: 1 }, stock_movements: { quantity: 1 }, notifications: { title: "x" }, profiles: { email: "x" },
     };
     for (const who of [staff, inactive]) {
       for (const [table, row] of Object.entries(rows)) {
@@ -336,6 +336,17 @@ describe("audit regressions", () => {
       const { data } = await who.client.from("business_settings").update({ whatsapp_number: "628111111111" }).eq("id", true).select("id");
       assert.equal(data?.length ?? 0, 0);
     }
+  });
+  test("a licensed photo needs its full credit, and only owners change character photos", async () => {
+    const character = await must(admin.from("characters").insert({ name: `Photo ${run}`, slug: `photo-${run}` }).select("id").single());
+    const row = { character_id: character.id, path: `characters/${run}.jpg` };
+    await fails(owner.client.from("character_images").insert({ ...row, credit_author: "Someone" }), /23514/);
+    await fails(owner.client.from("character_images").insert({ ...row, path: "https://example.com/x.jpg" }), /23514/);
+    const image = await must(owner.client.from("character_images").insert(row).select("id").single());
+    assert.equal((await must(staff.client.from("character_images").update({ alt: "x" }).eq("id", image.id).select("id"))).length, 0);
+    assert.equal((await must(anon.from("character_images").select("id").eq("id", image.id))).length, 1);
+    await must(owner.client.from("characters").delete().eq("id", character.id));
+    assert.equal((await must(admin.from("character_images").select("id").eq("id", image.id))).length, 0);
   });
   test("internal functions are closed to every API role, and sign-up is off", async () => {
     const sql = `select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') as open from pg_proc p join pg_namespace n on n.oid = p.pronamespace

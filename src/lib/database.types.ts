@@ -33,6 +33,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"character_images": {
+                  Row: {
+                    "alt": string,"character_id": string,"created_at": string,"credit_author": string | null,"credit_license": string | null,"credit_license_url": string | null,"credit_source_url": string | null,"id": string,"path": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alt"?: string,"character_id": string,"created_at"?: string,"credit_author"?: string | null,"credit_license"?: string | null,"credit_license_url"?: string | null,"credit_source_url"?: string | null,"id"?: string,"path": string,"sort_order"?: number
+                  }
+                  Update: {
+                    "alt"?: string,"character_id"?: string,"created_at"?: string,"credit_author"?: string | null,"credit_license"?: string | null,"credit_license_url"?: string | null,"credit_source_url"?: string | null,"id"?: string,"path"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "character_images_character_id_fkey"
+      columns: ["character_id"]
+isOneToOne: false
+      referencedRelation: "characters"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"characters": {
                   Row: {
                     "created_at": string,"id": string,"image_path": string | null,"name": string,"slug": string,"sort_order": number

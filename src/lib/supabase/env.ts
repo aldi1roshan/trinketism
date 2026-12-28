@@ -13,6 +13,7 @@ export function supabaseEnv() {
   return { url, publishableKey };
 }
 
+/** Paths starting with "/" ship with the website (public/); the rest live in Supabase Storage. */
 export function catalogImageUrl(path: string) {
-  return `${url}/storage/v1/object/public/catalog/${path}`;
+  return path.startsWith("/") ? path : `${url}/storage/v1/object/public/catalog/${path}`;
 }
