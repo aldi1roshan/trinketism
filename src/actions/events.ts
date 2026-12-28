@@ -28,8 +28,9 @@ export async function saveEvent(_: ActionResult | null, form: FormData): Promise
   const { id, ...row } = parsed.data;
   const db = await createClient();
   if (id) {
-    const { error } = await db.from("events").update(row).eq("id", id);
+    const { data, error } = await db.from("events").update(row).eq("id", id).select("id");
     if (error) return dbFailure(error);
+    if (data.length === 0) return dbFailure({ message: "EVENT_NOT_FOUND" });
     updateTag(CATALOG_TAG);
     return { ok: true, message: "Event saved." };
   }
@@ -43,13 +44,9 @@ export async function setEventStatus(_: ActionResult | null, form: FormData): Pr
   await requireOwner();
   const parsed = z.object({ id: f.id, status: z.enum(["planned", "active", "completed", "cancelled"]) }).safeParse(Object.fromEntries(form));
   if (!parsed.success) return invalid(parsed.error);
-  const db = await createClient();
-  if (parsed.data.status === "cancelled") {
-    const { count } = await db.from("transactions").select("id", { count: "exact", head: true }).eq("event_id", parsed.data.id).neq("status", "cancelled");
-    if (count) return { ok: false, message: "This event has sales. Mark it as completed instead." };
-  }
-  const { error } = await db.from("events").update({ status: parsed.data.status }).eq("id", parsed.data.id);
+  const { data, error } = await (await createClient()).from("events").update({ status: parsed.data.status }).eq("id", parsed.data.id).select("id");
   if (error) return dbFailure(error);
+  if (data.length === 0) return dbFailure({ message: "EVENT_NOT_FOUND" });
   updateTag(CATALOG_TAG);
   return { ok: true };
 }
@@ -69,20 +66,29 @@ const expenseSchema = z.object({
   event_id: f.id,
   category: z.enum(["booth_rent", "transport", "staffing", "meals", "packaging", "marketing", "other"]),
   description: z.string().trim().max(200).default(""),
-  amount: f.rupiah.refine((v) => v > 0, "Must be more than zero"),
+  amount: f.rupiah(10_000_000_000).refine((v) => v > 0, "Must be more than zero"),
   spent_on: f.date,
+  idempotency_key: z.uuid(),
 });
 
 export async function saveExpense(_: ActionResult | null, form: FormData): Promise<ActionResult> {
   await requireOwner();
   const parsed = expenseSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return invalid(parsed.error);
-  const { id, event_id, ...row } = parsed.data;
+  const { id, event_id, idempotency_key, ...row } = parsed.data;
   const db = await createClient();
-  const { error } = id
-    ? await db.from("event_expenses").update(row).eq("id", id)
-    : await db.from("event_expenses").insert({ ...row, event_id });
+  if (!id) {
+    const { error } = await db.from("event_expenses").insert({ ...row, id: idempotency_key, event_id });
+    // 23505: an earlier attempt was saved but its reply was lost. Apply what the form says now.
+    if (error && error.code !== "23505") return dbFailure(error);
+    if (!error) {
+      refresh();
+      return { ok: true };
+    }
+  }
+  const { data, error } = await db.from("event_expenses").update(row).eq("id", id ?? idempotency_key).eq("event_id", event_id).select("id");
   if (error) return dbFailure(error);
+  if (data.length === 0) return dbFailure({ message: "RECORD_NOT_FOUND" });
   refresh();
   return { ok: true };
 }

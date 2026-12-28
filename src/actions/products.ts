@@ -15,7 +15,7 @@ const productSchema = z.object({
   sku: f.text(40),
   slug: z.string().trim().max(80).nullish(),
   description: z.string().trim().max(4000, "Keep this under 4000 characters").default(""),
-  price: f.rupiah,
+  price: f.rupiah(),
   character_id: f.optionalId,
   category_id: f.id,
   availability: z.enum(["ready_stock", "pre_order"]),
@@ -110,10 +110,11 @@ export async function saveGroup(_: ActionResult | null, form: FormData): Promise
   if (!slug) return { ok: false, message: "Check the highlighted fields.", fieldErrors: { name: "Use letters or numbers" } };
   const db = await createClient();
   // Renaming keeps the slug, so existing links to the filtered catalog still work.
-  const { error } = id
-    ? await db.from(kind).update({ name }).eq("id", id)
-    : await db.from(kind).insert({ name, slug, sort_order: 1000 });
+  const { data, error } = id
+    ? await db.from(kind).update({ name }).eq("id", id).select("id")
+    : await db.from(kind).insert({ name, slug, sort_order: 1000 }).select("id");
   if (error) return dbFailure(error, { "23505": "That name is already in use." });
+  if (data.length === 0) return dbFailure({ message: "RECORD_NOT_FOUND" });
   updateTag(CATALOG_TAG);
   return { ok: true, message: "Saved." };
 }
@@ -146,7 +147,7 @@ export async function setCharacterImage(characterId: string, path: string | null
 export async function receiveStock(_: ActionResult | null, form: FormData): Promise<ActionResult> {
   await requireOwner();
   const parsed = z
-    .object({ product_id: f.id, quantity: f.quantity, unit_cost: f.rupiah, note: z.string().trim().max(300).default(""), idempotency_key: z.uuid() })
+    .object({ product_id: f.id, quantity: f.quantity, unit_cost: f.rupiah(), note: z.string().trim().max(300).default(""), idempotency_key: z.uuid() })
     .safeParse(Object.fromEntries(form));
   if (!parsed.success) return invalid(parsed.error);
   const v = parsed.data;

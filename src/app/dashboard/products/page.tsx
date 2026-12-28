@@ -6,7 +6,7 @@ import { CategoryArt } from "@/components/brand/category-art";
 import { Badge, Card, Empty, filterControl, PageHeader, Pager, StatusBadge, Table, textLink } from "@/components/dashboard/ui";
 import { buttonClass } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
-import { pageParam, param, queryString, searchTerm } from "@/lib/data/dashboard";
+import { getPage, pageParam, param, queryString, searchTerm } from "@/lib/data/dashboard";
 import { formatRupiah } from "@/lib/format";
 import { catalogImageUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +31,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/dashboa
     .range((page - 1) * SIZE, page * SIZE - 1);
   if (q) query = query.or(`name.ilike.%${q}%,sku.ilike.%${q}%`);
   if (status) query = query.eq("status", status);
-  const { data: products, count } = await query.throwOnError();
+  const { data: products, count } = await getPage(query, `/dashboard/products${queryString({ q, status })}`);
 
   return (
     <>
@@ -82,7 +82,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/dashboa
             ))}
           </Table>
         )}
-        <Pager page={page} total={count ?? 0} size={SIZE} href={(n) => `/dashboard/products${queryString({ q, status, page: n })}`} />
+        <Pager page={page} total={count} size={SIZE} href={(n) => `/dashboard/products${queryString({ q, status, page: n })}`} />
       </Card>
     </>
   );

@@ -116,7 +116,7 @@ async function OwnerView({ event }: { event: { id: string; status: keyof typeof 
 function ExpenseForm({ eventId, expense }: { eventId: string; expense?: { id: string; category: string; description: string; amount: number; spent_on: string } }) {
   return (
     <Modal title={expense ? "Edit expense" : "Add expense"} trigger={expense ? "Edit" : "Add expense"} triggerClass={expense ? textLink : buttonClass({ size: "sm" })}>
-      <ActionForm action={saveExpense} submitLabel="Save expense">
+      <ActionForm action={saveExpense} submitLabel="Save expense" idempotent>
         <input type="hidden" name="event_id" value={eventId} />
         <input type="hidden" name="id" value={expense?.id ?? ""} />
         <Select name="category" label="Category" defaultValue={expense?.category}>{Object.entries(expenseLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>

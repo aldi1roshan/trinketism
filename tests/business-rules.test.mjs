@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { parseRupiah } from "../src/lib/format.ts";
 
 const status = JSON.parse(
   execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }),
@@ -274,5 +275,74 @@ describe("access control", () => {
     for (let i = 0; i < 5; i += 1) await must(sell(staff, [[id, 1]], 100_000));
     const rows = await must(staff.client.from("notifications").select("type").like("title", `${name} %`).order("id"));
     assert.deepEqual(rows.map((r) => r.type), ["low_stock", "out_of_stock"]);
+  });
+});
+
+describe("audit regressions", () => {
+  test("rupiah amounts are never misread", () => {
+    for (const text of ["120000", "120.000", "120,000", "120 000", "Rp 120.000", "Rp120.000,00", "120000.00", "120.000,-"]) assert.equal(parseRupiah(text), 120_000, text);
+    for (const text of ["1.5", "12.00.000", "1.2345", "-5", "", "abc", "1,000.50", "120.000,5"]) assert.equal(parseRupiah(text), null, text);
+  });
+  test("a retry key cannot hide a changed receipt or refund", async () => {
+    const id = await product();
+    const key = randomUUID();
+    await receive(id, 5, 40_000, key);
+    const again = (cost) => owner.client.rpc("receive_stock", { p_product_id: id, p_quantity: 5, p_unit_cost: cost, p_note: "", p_idempotency_key: key });
+    await must(again(40_000));
+    await fails(again(45_000), /IDEMPOTENCY_CONFLICT/);
+    const { transaction_id } = await must(sell(staff, [[id, 3]], 300_000));
+    const [item] = await must(owner.client.from("transaction_items").select("id").eq("transaction_id", transaction_id));
+    const refundKey = randomUUID();
+    const refund = (quantity) => owner.client.rpc("refund_sale", { p_transaction_id: transaction_id, p_items: [{ item_id: item.id, quantity, restock: true }], p_reason: "defect", p_idempotency_key: refundKey });
+    await must(refund(1));
+    await must(refund(1));
+    await fails(refund(2), /IDEMPOTENCY_CONFLICT/);
+    assert.equal(await stockOf(id), 3);
+  });
+  test("an event with sales cannot be cancelled, even while a sale is being recorded", async () => {
+    const id = await product({ stock: 20 });
+    const cancel = (event) => owner.client.from("events").update({ status: "cancelled" }).eq("id", event);
+    const event = await newEvent();
+    const sale = await must(sell(staff, [[id, 1]], 100_000, { p_event_id: event }));
+    await fails(cancel(event), /EVENT_HAS_SALES/);
+    await must(owner.client.rpc("cancel_sale", { p_transaction_id: sale.transaction_id, p_reason: "test" }));
+    await must(cancel(event));
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      const raced = await newEvent();
+      const [sold, cancelled] = await Promise.all([sell(staff, [[id, 1]], 100_000, { p_event_id: raced }), cancel(raced)]);
+      assert.ok(Boolean(sold.error) !== Boolean(cancelled.error), "exactly one of the two must win");
+    }));
+  });
+  test("an event report lists every product, beyond 50", async () => {
+    const event = await newEvent();
+    const ids = await Promise.all(Array.from({ length: 55 }, () => product({ stock: 1 })));
+    await must(sell(staff, ids.map((id) => [id, 1]), 5_500_000, { p_event_id: event }));
+    const rows = await must(owner.client.rpc("report_breakdown", { p_dimension: "product", p_from: null, p_to: null, p_event_id: event }));
+    assert.equal(rows.length, 55);
+    assert.equal(rows.reduce((sum, r) => sum + r.revenue, 0), (await summary(event)).revenue);
+  });
+  test("staff and new accounts cannot write to any business table", async () => {
+    const rows = {
+      products: { sku: "x", name: "xx", slug: "xx", price: 1, category_id: categoryId }, characters: { name: "x", slug: "x" }, categories: { name: "x", slug: "x" },
+      events: { name: "xx", location: "xx", starts_on: "2026-12-27", ends_on: "2026-12-27" }, event_expenses: { event_id: eventId, category: "other", amount: 1, spent_on: "2026-12-27" },
+      product_images: { product_id: await product(), path: "x" }, transactions: { code: "x" }, transaction_items: { quantity: 1 }, refunds: { amount: 1 }, stock_movements: { quantity: 1 }, notifications: { title: "x" }, profiles: { email: "x" },
+    };
+    for (const who of [staff, inactive]) {
+      for (const [table, row] of Object.entries(rows)) {
+        await fails(who.client.from(table).insert(row), /42501/);
+        const { data } = await who.client.from(table).delete().not("id", "is", null).select("id");
+        assert.equal(data?.length ?? 0, 0, `${table} rows deleted`);
+      }
+      const { data } = await who.client.from("business_settings").update({ whatsapp_number: "628111111111" }).eq("id", true).select("id");
+      assert.equal(data?.length ?? 0, 0);
+    }
+  });
+  test("internal functions are closed to every API role, and sign-up is off", async () => {
+    const sql = `select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') as open from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where (n.nspname = 'private' and p.proname not in ('is_staff', 'is_owner') and has_function_privilege('authenticated', p.oid, 'execute'))
+         or (n.nspname in ('private', 'public') and p.proname not in ('is_staff', 'is_owner') and has_function_privilege('anon', p.oid, 'execute'))`;
+    const out = execFileSync("docker", ["exec", "supabase_db_trinketism", "psql", "-U", "postgres", "-Atc", sql], { encoding: "utf8" }).trim();
+    assert.equal(out, "");
+    await fails(anon.auth.signUp({ email: `public-${run}@test.local`, password }), /signup_disabled/);
   });
 });

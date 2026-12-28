@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { StockActions } from "@/components/dashboard/stock-actions";
 import { Card, Empty, PageHeader, Pager, Stat, StatRow, Table, textLink } from "@/components/dashboard/ui";
 import { requireOwner } from "@/lib/auth";
-import { isUuid, pageParam } from "@/lib/data/dashboard";
+import { getPage, isUuid, pageParam } from "@/lib/data/dashboard";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,7 +20,7 @@ export default async function StockHistoryPage({ params, searchParams }: PagePro
   const db = await createClient();
   const [{ data: product }, { data: movements, count }] = await Promise.all([
     db.from("products").select("id, name, stock:product_stock(on_hand, low_stock_threshold), cost:product_costs(avg_cost)").eq("id", id).maybeSingle().throwOnError(),
-    db.from("stock_movements").select("*, by:profiles(full_name, email)", { count: "exact" }).eq("product_id", id).order("id", { ascending: false }).range((page - 1) * SIZE, page * SIZE - 1).throwOnError(),
+    getPage(db.from("stock_movements").select("*, by:profiles(full_name, email)", { count: "exact" }).eq("product_id", id).order("id", { ascending: false }).range((page - 1) * SIZE, page * SIZE - 1), `/dashboard/inventory/${id}`),
   ]);
   if (!product) notFound();
   const onHand = product.stock?.on_hand ?? 0;
@@ -53,7 +53,7 @@ export default async function StockHistoryPage({ params, searchParams }: PagePro
             ))}
           </Table>
         )}
-        <Pager page={page} total={count ?? 0} size={SIZE} href={(n) => `/dashboard/inventory/${id}?page=${n}`} />
+        <Pager page={page} total={count} size={SIZE} href={(n) => `/dashboard/inventory/${id}?page=${n}`} />
       </Card>
     </>
   );

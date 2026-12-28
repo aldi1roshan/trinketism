@@ -18,6 +18,17 @@ export const formatDateRange = (from: string, to: string) => {
   return day.formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
 };
 
+/**
+ * "Rp 120.000", "120000", "120,000", "120.000,00" and "120.000,-" all mean 120000.
+ * Separators must sit between groups of three, so "1.5" is refused, not read as 15.
+ */
+export function parseRupiah(text: string): number | null {
+  const amount = text.trim().replace(/^rp\.?\s*/i, "").replace(/([.,]00|,-)$/, "");
+  if (!/^(\d+|\d{1,3}(\.\d{3})+|\d{1,3}(,\d{3})+|\d{1,3}( \d{3})+)$/.test(amount)) return null;
+  const value = Number(amount.replace(/\D/g, ""));
+  return Number.isSafeInteger(value) ? value : null;
+}
+
 /** Today's calendar date in Jakarta as YYYY-MM-DD. */
 export const jakartaToday = () => isoDay.format(new Date());
 export function shiftDate(isoDate: string, days: number) {

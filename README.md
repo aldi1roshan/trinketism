@@ -25,11 +25,13 @@ Checks: `npm run typecheck`, `npm run lint`, `npm run test:db` (business rules, 
 
 ## Go live
 
-1. Create a Supabase project, then `npx supabase link --project-ref <ref>` and `npx supabase db push`. Demo data is not included.
-2. In Supabase, under Authentication, turn off public sign-ups. (New accounts have no access either way.)
-3. Import the GitHub repository in Vercel and add the variables from `.env.example`.
-4. Create the first owner: run `scripts/create-owner.mjs` with the production variables. Or add a user in the Supabase dashboard and run `select private.bootstrap_owner('you@example.com');` in the SQL editor.
-5. Sign in at `/login`. Under Settings, add the WhatsApp number, Instagram username and QRIS image.
+1. Create a Supabase project, then `npx supabase link --project-ref <ref>` and `npx supabase db push`. Demo data is not included. Don't use `supabase config push`: `config.jsonc` holds local addresses.
+2. In Supabase, under Authentication, turn off public sign-ups and set the minimum password length to 8. (New accounts have no access either way.)
+3. Put the project's values in a local `.env.production.local` (git-ignored; same names as `.env.example`).
+4. Create the first owner: `node --env-file=.env.production.local scripts/create-owner.mjs you@example.com "Your Name"`. Or add a user in the Supabase dashboard and run `select private.bootstrap_owner('you@example.com');` in the SQL editor.
+5. Run `node --env-file=.env.production.local scripts/check-setup.mjs`. It only reads, and says what is still missing.
+6. Import the GitHub repository in Vercel and add the same variables, with `NEXT_PUBLIC_SITE_URL` set to the public address.
+7. Sign in at `/login`. Under Settings, add the WhatsApp number, Instagram username and QRIS image.
 
 ## How the important parts work
 

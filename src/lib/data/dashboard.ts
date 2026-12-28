@@ -1,4 +1,6 @@
 import "server-only";
+import { redirect } from "next/navigation";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
 /** Shared dashboard reads. All run as the signed-in user, under RLS. */
@@ -6,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 export const param = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
 export const pageParam = (value: string | string[] | undefined) => Math.min(Math.max(Number.parseInt(param(value), 10) || 1, 1), 10_000);
 export const isUuid = (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
-export const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+export const isDate = (value: string) => z.iso.date().safeParse(value).success; // rejects 31 February
 /** Strips characters that carry meaning in PostgREST filters and LIKE patterns. */
 export const searchTerm = (value: string) => value.replace(/[^\p{L}\p{N}\s-]/gu, "").trim().slice(0, 80);
 export function queryString(values: Record<string, string | number | undefined>) {
@@ -14,6 +16,14 @@ export function queryString(values: Record<string, string | number | undefined>)
   for (const [key, value] of Object.entries(values)) if (value) params.set(key, String(value));
   const text = params.toString();
   return text ? `?${text}` : "";
+}
+
+/** Runs a paged query. A page past the end (an old link, or rows since removed) goes back to the first one. */
+export async function getPage<T>(query: PromiseLike<{ data: T[] | null; count: number | null; error: { code: string; message: string } | null }>, firstPage: string) {
+  const { data, count, error } = await query;
+  if (error?.code === "PGRST103") redirect(firstPage);
+  if (error || !data) throw new Error(`Could not load the list: ${error?.message}`);
+  return { data, count: count ?? 0 };
 }
 
 export async function getEventOptions() {

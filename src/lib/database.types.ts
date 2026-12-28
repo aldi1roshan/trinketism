@@ -255,14 +255,14 @@ isOneToOne: false
                   ]
                 },"refunds": {
                   Row: {
-                    "amount": number,"created_at": string,"event_id": string,"id": string,"idempotency_key": string,"reason": string,"refunded_by": string,"refunded_by_name": string,"transaction_id": string
+                    "amount": number,"created_at": string,"event_id": string,"id": string,"idempotency_key": string,"reason": string,"refunded_by": string,"refunded_by_name": string,"request_hash": string | null,"transaction_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"event_id": string,"id"?: string,"idempotency_key": string,"reason": string,"refunded_by": string,"refunded_by_name": string,"transaction_id": string
+                    "amount": number,"created_at"?: string,"event_id": string,"id"?: string,"idempotency_key": string,"reason": string,"refunded_by": string,"refunded_by_name": string,"request_hash"?: string | null,"transaction_id": string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"event_id"?: string,"id"?: string,"idempotency_key"?: string,"reason"?: string,"refunded_by"?: string,"refunded_by_name"?: string,"transaction_id"?: string
+                    "amount"?: number,"created_at"?: string,"event_id"?: string,"id"?: string,"idempotency_key"?: string,"reason"?: string,"refunded_by"?: string,"refunded_by_name"?: string,"request_hash"?: string | null,"transaction_id"?: string
                   }
                   Relationships: [
                     {

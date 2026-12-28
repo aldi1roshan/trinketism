@@ -5,7 +5,7 @@ import { StockActions } from "@/components/dashboard/stock-actions";
 import { Badge, Card, Empty, filterControl, PageHeader, Pager, Stat, StatRow, Table, textLink } from "@/components/dashboard/ui";
 import { buttonClass } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
-import { pageParam, param, queryString, searchTerm } from "@/lib/data/dashboard";
+import { getPage, pageParam, param, queryString, searchTerm } from "@/lib/data/dashboard";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
@@ -25,13 +25,14 @@ export default async function InventoryPage({ searchParams }: PageProps<"/dashbo
     .select("id, name, sku, stock:product_stock!inner(on_hand, low_stock_threshold, is_low), cost:product_costs(avg_cost)", { count: "exact" })
     .neq("status", "archived")
     .order("name")
+    .order("id")
     .range((page - 1) * SIZE, page * SIZE - 1);
   if (q) query = query.or(`name.ilike.%${q}%,sku.ilike.%${q}%`);
   if (stock === "low") query = query.eq("product_stock.is_low", true).gt("product_stock.on_hand", 0);
   if (stock === "out") query = query.eq("product_stock.on_hand", 0);
 
   const [{ data: products, count }, value] = await Promise.all([
-    query.throwOnError(),
+    getPage(query, `/dashboard/inventory${queryString({ q, stock })}`),
     user.isOwner ? db.rpc("report_inventory_value").single().throwOnError() : null,
   ]);
 
@@ -83,7 +84,7 @@ export default async function InventoryPage({ searchParams }: PageProps<"/dashbo
             })}
           </Table>
         )}
-        <Pager page={page} total={count ?? 0} size={SIZE} href={(n) => `/dashboard/inventory${queryString({ q, stock, page: n })}`} />
+        <Pager page={page} total={count} size={SIZE} href={(n) => `/dashboard/inventory${queryString({ q, stock, page: n })}`} />
       </Card>
     </>
   );

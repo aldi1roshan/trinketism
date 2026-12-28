@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Card, Empty, filterControl, PageHeader, Pager, StatusBadge, Table, textLink } from "@/components/dashboard/ui";
 import { buttonClass } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
-import { getEventOptions, isDate, isUuid, pageParam, param, queryString, searchTerm } from "@/lib/data/dashboard";
+import { getEventOptions, getPage, isDate, isUuid, pageParam, param, queryString, searchTerm } from "@/lib/data/dashboard";
 import { formatDateTime, formatRupiah, shiftDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,7 +34,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/das
   if (status) query = query.eq("status", status);
   if (method) query = query.eq("payment_method", method);
   if (date) query = query.gte("created_at", `${date}T00:00:00+07:00`).lt("created_at", `${shiftDate(date, 1)}T00:00:00+07:00`);
-  const [{ data: rows, count }, events] = await Promise.all([query.throwOnError(), getEventOptions()]);
+  const [{ data: rows, count }, events] = await Promise.all([getPage(query, `/dashboard/transactions${queryString({ q, event, status, method, date })}`), getEventOptions()]);
 
   return (
     <>
@@ -67,7 +67,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/das
             ))}
           </Table>
         )}
-        <Pager page={page} total={count ?? 0} size={SIZE} href={(n) => `/dashboard/transactions${queryString({ q, event, status, method, date, page: n })}`} />
+        <Pager page={page} total={count} size={SIZE} href={(n) => `/dashboard/transactions${queryString({ q, event, status, method, date, page: n })}`} />
       </Card>
     </>
   );
