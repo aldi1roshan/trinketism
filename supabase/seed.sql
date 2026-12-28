@@ -12,9 +12,9 @@ from (values
   ('DEMO-04', 'Demo drawstring pouch', 'demo-drawstring-pouch', 95000, 'miffy', 'pouches', 'pre_order', 'Demo: arrives about 4 weeks after closing', 'published', true),
   ('DEMO-05', 'Demo sticker and memo set', 'demo-sticker-memo-set', 38000, 'sanrio', 'stationery', 'ready_stock', null, 'published', false),
   ('DEMO-06', 'Demo canvas tote', 'demo-canvas-tote', 165000, 'moomin', 'bags', 'pre_order', null, 'published', false),
-  ('DEMO-07', 'Demo phone charm', 'demo-phone-charm', 55000, 'tamagotchi', 'charms', 'ready_stock', null, 'published', false),
-  ('DEMO-08', 'Demo mini figure set', 'demo-mini-figure-set', 120000, 'peko-chan', 'mini-figures', 'ready_stock', null, 'published', false),
-  ('DEMO-09', 'Demo vintage doll', 'demo-vintage-doll', 420000, 'peko-chan', 'dolls', 'ready_stock', null, 'published', false),
+  ('DEMO-07', 'Demo phone charm', 'demo-phone-charm', 55000, 'rilakkuma', 'charms', 'ready_stock', null, 'published', false),
+  ('DEMO-08', 'Demo mini figure set', 'demo-mini-figure-set', 120000, 'hamtaro', 'mini-figures', 'ready_stock', null, 'published', false),
+  ('DEMO-09', 'Demo vintage doll', 'demo-vintage-doll', 420000, 'hamtaro', 'dolls', 'ready_stock', null, 'published', false),
   ('DEMO-10', 'Demo hair clip pair', 'demo-hair-clip-pair', 48000, 'sanrio', 'accessories', 'ready_stock', null, 'draft', false)
 ) as d (sku, name, slug, price, ch, ca, av, note, st, feat);
 
