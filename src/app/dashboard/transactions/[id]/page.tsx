@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cancelSale, refundSale } from "@/actions/sales";
+import { Logo } from "@/components/brand/logo";
 import { PrintButton } from "@/components/dashboard/print-button";
 import { Card, PageHeader, StatusBadge } from "@/components/dashboard/ui";
 import { buttonClass } from "@/components/ui/button";
@@ -84,7 +85,7 @@ export default async function TransactionPage({ params }: PageProps<"/dashboard/
       <div className="grid items-start gap-5 md:grid-cols-[1fr_17rem] print:block">
         <Card className="print:border-0">
           <div className="mb-4 hidden text-center print:block">
-            <p className="font-display text-2xl">trinketism</p>
+            <Logo size={120} eager className="mx-auto mb-2" />
             <p>{tx.event.name}, {tx.event.location}</p>
             <p>{tx.code}</p>
             <p>{formatDateTime(tx.created_at)}, cashier {tx.cashier_name}</p>

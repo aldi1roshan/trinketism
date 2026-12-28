@@ -10,7 +10,7 @@ export async function SiteFooter() {
     <footer className="mt-24 bg-ink text-cream">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-12 sm:px-6 md:flex-row md:items-start md:justify-between">
         <div className="max-w-sm">
-          <Logo className="text-2xl [&_circle]:stroke-cream [&_path]:stroke-cream" />
+          <Logo size={128} />
           <p className="mt-3 text-cream/85">Character collectibles and Japanese lifestyle goods, online and at bazaars.</p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-1 font-bold">

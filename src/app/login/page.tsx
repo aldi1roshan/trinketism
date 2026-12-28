@@ -14,7 +14,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-12">
       <div className="w-full max-w-sm">
-        <Link href="/" className="mb-8 block w-fit"><Logo className="text-2xl" /></Link>
+        <Link href="/" aria-label="Trinketism home" className="mx-auto mb-6 block w-fit rounded-full"><Logo size={168} eager /></Link>
         <div className="overflow-hidden rounded-xl border border-line bg-paper">
           <div className="awning" aria-hidden />
           <div className="p-6 pt-5">

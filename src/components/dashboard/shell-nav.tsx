@@ -56,14 +56,14 @@ export function ShellNav({ isOwner, unread, account }: { isOwner: boolean; unrea
   return (
     <>
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-paper lg:flex print:hidden">
-        <Link href="/dashboard" className="p-5"><Logo /></Link>
+        <Link href="/dashboard" aria-label="Dashboard home" className="mx-auto my-4 rounded-full"><Logo size={120} eager /></Link>
         <nav aria-label="Dashboard" className="flex-1 overflow-y-auto px-3"><NavLinks {...{ isOwner, unread }} /></nav>
         <div className="border-t border-line p-4">{account}</div>
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-line bg-paper px-2 lg:hidden print:hidden">
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-1 border-b border-line bg-paper px-2 lg:hidden print:hidden">
         <button type="button" onClick={() => drawer.current?.showModal()} aria-label="Open menu" className="grid size-11 place-items-center rounded-full"><Menu className="size-6" /></button>
-        <Link href="/dashboard" className="mr-auto"><Logo className="text-lg" /></Link>
+        <Link href="/dashboard" aria-label="Dashboard home" className="mr-auto rounded-full"><Logo size={60} eager /></Link>
         <Link href="/dashboard/notifications" aria-label={`Notifications, ${unread} unread`} className="relative grid size-11 place-items-center rounded-full">
           <Bell className="size-5" />
           {unread > 0 && <span className="absolute top-2 right-2 size-2.5 rounded-full border-2 border-paper bg-orange-strong" />}
@@ -72,7 +72,7 @@ export function ShellNav({ isOwner, unread, account }: { isOwner: boolean; unrea
       </header>
       <dialog ref={drawer} aria-label="Menu" onClick={(e) => e.target === e.currentTarget && close()} className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-paper p-0 backdrop:bg-ink/50">
         <div className="flex h-full flex-col">
-          <div className="flex items-center justify-between p-4"><Logo className="text-lg" /><button type="button" onClick={close} aria-label="Close menu" className="grid size-11 place-items-center rounded-full"><X /></button></div>
+          <div className="flex items-start justify-between p-4"><Logo size={104} /><button type="button" onClick={close} aria-label="Close menu" className="grid size-11 place-items-center rounded-full"><X /></button></div>
           <nav aria-label="Dashboard menu" className="flex-1 overflow-y-auto px-3"><NavLinks {...{ isOwner, unread }} onNavigate={close} /></nav>
           <div className="border-t border-line p-4">{account}</div>
         </div>
