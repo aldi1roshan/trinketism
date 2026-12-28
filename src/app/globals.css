@@ -85,6 +85,16 @@
   animation: unroll 0.7s var(--ease-spring) backwards;
 }
 
+/* Wordmark: letters hop in a wave and the charms wiggle when its link is hovered. */
+.wordmark { overflow: visible; }
+.wordmark-letter, .wordmark-charm { transform-box: fill-box; transform-origin: center; }
+@media (hover: hover) {
+  a:hover > .wordmark .wordmark-letter { animation: hop 0.5s ease-out; animation-delay: calc(var(--i) * 35ms); }
+  a:hover > .wordmark .wordmark-charm { animation: wiggle 0.7s ease-in-out; }
+}
+@keyframes hop { 40% { translate: 0 -9px; } }
+@keyframes wiggle { 30% { rotate: 16deg; scale: 1.12; } 65% { rotate: -12deg; } }
+
 /* Gachapon machine */
 .gacha-capsule { transform-box: fill-box; transform-origin: center; }
 .gacha[data-spinning="true"] .gacha-capsule { animation: tumble 0.9s ease-in-out; animation-delay: calc(var(--i) * -70ms); }

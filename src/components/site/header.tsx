@@ -18,9 +18,8 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40" style={{ viewTransitionName: "site-header" }}>
       <div className="relative z-10 bg-paper">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
-          <Link href="/" onClick={close} aria-label="Trinketism home" className="mt-1 mr-auto self-start rounded-full">
-            {/* Hangs over the awning like a shop sign, which keeps the lettering readable. */}
-            <Logo size={88} eager />
+          <Link href="/" onClick={close} aria-label="Trinketism home" className="mr-auto rounded-md">
+            <Logo className="h-9 max-[359px]:h-7 sm:h-11" />
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {links.map((link) => (
@@ -43,7 +42,7 @@ export function SiteHeader() {
             {open ? <X className="size-6" /> : <Menu className="size-6" />}
           </button>
         </div>
-        <nav id="mobile-menu" aria-label="Mobile" hidden={!open} className="px-4 pt-7 pb-3 md:hidden">
+        <nav id="mobile-menu" aria-label="Mobile" hidden={!open} className="px-4 pb-3 md:hidden">
           {links.map((link, i) => (
             <Link
               key={link.href}

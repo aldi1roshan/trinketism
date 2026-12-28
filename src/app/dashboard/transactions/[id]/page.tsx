@@ -85,7 +85,7 @@ export default async function TransactionPage({ params }: PageProps<"/dashboard/
       <div className="grid items-start gap-5 md:grid-cols-[1fr_17rem] print:block">
         <Card className="print:border-0">
           <div className="mb-4 hidden text-center print:block">
-            <Logo size={120} eager className="mx-auto mb-2" />
+            <Logo compact className="mx-auto mb-2 h-10" />
             <p>{tx.event.name}, {tx.event.location}</p>
             <p>{tx.code}</p>
             <p>{formatDateTime(tx.created_at)}, cashier {tx.cashier_name}</p>

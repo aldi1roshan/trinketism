@@ -16,7 +16,6 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    qualities: [75, 90],
     remotePatterns: supabaseUrl ? [new URL("/storage/v1/object/public/catalog/**", supabaseUrl)] : [],
     // The optimizer refuses private addresses; only relax that for the local Supabase stack.
     dangerouslyAllowLocalIP: isLocalSupabase,
